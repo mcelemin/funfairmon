@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ Road to the Final</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#0d1f3c,#1a2f5e);min-height:100vh;display:flex;align-items:center;justify-content:center;color:#fff}
+.container{width:100%;max-width:720px;padding:20px}
+.card{background:rgba(255,255,255,.06);border-radius:16px;padding:30px;border:1px solid rgba(255,255,255,.1)}
+h1{text-align:center;font-size:26px}
+.sub{text-align:center;color:#ffd700;font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-bottom:22px}
+.screen{display:none}.screen.active{display:block}
+.btn{display:block;margin:18px auto 0;background:#e63946;color:#fff;border:none;padding:13px 36px;border-radius:30px;font-size:15px;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:1px}
+.btn:hover{transform:scale(1.05)}.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.gold{background:linear-gradient(135deg,#ffd700,#f7a600);color:#1a2f5e}
+
+/* Road map */
+.road{display:flex;align-items:center;justify-content:center;gap:0;margin:20px 0}
+.road-node{width:90px;text-align:center;position:relative;z-index:2}
+.road-circle{width:52px;height:52px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:22px;border:3px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);transition:all .4s}
+.road-circle.active{border-color:#ffd700;background:rgba(255,215,0,.15);box-shadow:0 0 20px rgba(255,215,0,.3);animation:nodePulse 1.5s infinite}
+.road-circle.done{border-color:#2dc653;background:rgba(45,198,83,.2)}
+.road-circle.fail{border-color:#e63946;background:rgba(230,57,70,.2)}
+.road-label{font-size:10px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.road-label.active{color:#ffd700}
+.road-connector{width:60px;height:3px;background:rgba(255,255,255,.1);margin-bottom:20px}
+.road-connector.done{background:#2dc653}
+@keyframes nodePulse{0%,100%{box-shadow:0 0 20px rgba(255,215,0,.3)}50%{box-shadow:0 0 35px rgba(255,215,0,.5)}}
+
+/* Timer */
+.timer-wrap{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.timer-track{flex:1;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+.timer-fill{height:100%;border-radius:4px;transition:width .1s linear;background:#ffd700}
+.timer-fill.warn{background:#f77f00}.timer-fill.danger{background:#e63946}
+.timer-text{font-size:14px;font-weight:700;color:#ffd700;min-width:30px;text-align:right}
+
+/* Goals */
+.goals{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
+.goal-slot{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .4s}
+.goal-slot.scored{border-color:#2dc653;background:rgba(45,198,83,.2);animation:gPop .4s}
+.goal-slot.missed{border-color:#e63946;background:rgba(230,57,70,.2);animation:gShake .4s}
+@keyframes gPop{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes gShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* Question */
+.q-num{font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.q-text{font-size:17px;font-weight:600;margin-bottom:16px;line-height:1.5}
+.opts{display:grid;gap:9px}
+.opt{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 15px;color:#fff;font-size:14px;cursor:pointer;text-align:left;transition:all .2s}
+.opt:hover:not(:disabled){background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);transform:translateX(4px)}
+.opt.correct{background:rgba(45,198,83,.3);border-color:#2dc653}
+.opt.wrong{background:rgba(230,57,70,.3);border-color:#e63946}
+.opt:disabled{cursor:default;opacity:.7}
+
+/* Round intro / eliminated */
+.round-intro{text-align:center;padding:20px 0}
+.round-emoji{font-size:60px;margin-bottom:10px}
+.round-name{font-size:22px;font-weight:800;margin-bottom:6px}
+.round-desc{font-size:14px;color:rgba(255,255,255,.65);line-height:1.6;margin-bottom:8px}
+.round-rules{display:inline-block;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.2);border-radius:8px;padding:8px 16px;font-size:12px;color:#ffd700;margin-top:8px}
+
+/* Sudden death */
+.sd-box{background:rgba(255,215,0,.08);border:2px solid rgba(255,215,0,.25);border-radius:12px;padding:20px;margin-bottom:18px}
+.sd-box textarea{width:100%;min-height:110px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:12px;color:#fff;font-size:14px;font-family:inherit;resize:vertical}
+.sd-box textarea::placeholder{color:rgba(255,255,255,.25)}
+
+/* Overlay */
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);z-index:100}
+.overlay.active{display:flex}
+.overlay-text{font-size:56px;animation:ovAnim .8s ease-out}
+@keyframes ovAnim{0%{transform:scale(0) rotate(-15deg);opacity:0}60%{transform:scale(1.3) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+
+/* Results */
+.res-big{text-align:center;font-size:50px;font-weight:800;margin:12px 0}
+.res-sub{text-align:center;font-size:15px;color:rgba(255,255,255,.6);margin-bottom:18px}
+.round-summary{background:rgba(255,255,255,.04);border-radius:10px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+.round-summary .rs-icon{font-size:28px}
+.round-summary .rs-info{flex:1}
+.round-summary .rs-name{font-weight:700;font-size:14px;margin-bottom:2px}
+.round-summary .rs-detail{font-size:12px;color:rgba(255,255,255,.5)}
+.round-summary .rs-score{font-size:18px;font-weight:800;color:#ffd700}
+
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:13px;color:rgba(255,255,255,.6);margin-bottom:4px}
+.form-group input{width:100%;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:14px}
+#submitMsg{text-align:center;margin-top:12px;font-size:13px;color:#2dc653;display:none}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay"><div class="overlay-text" id="overlayText"></div></div>
+
+<div class="container">
+
+<!-- ===== START ===== -->
+<div class="screen active" id="startScreen"><div class="card">
+  <h1>⚽ Road to the Final</h1>
+  <div class="sub">The Championship — Monday Challenge</div>
+
+  <div class="road" id="roadMapStart">
+    <div class="road-node"><div class="road-circle active">🏟️</div><div class="road-label active">Group Stage</div></div>
+    <div class="road-connector"></div>
+    <div class="road-node"><div class="road-circle">⚡</div><div class="road-label">Quarter Final</div></div>
+    <div class="road-connector"></div>
+    <div class="road-node"><div class="road-circle">🏆</div><div class="road-label">The Final</div></div>
+  </div>
+
+  <div style="text-align:center;line-height:1.8;color:rgba(255,255,255,.8);font-size:14px;">
+    <b style="color:#ffd700">3 matches</b> to win the championship.<br>
+    Each match = 5 shots at goal (questions).<br>
+    Score <b style="color:#2dc653">≥ 3 goals</b> to win and advance. Lose = knocked out.<br>
+    Matches get <b style="color:#e63946">harder & faster</b>.<br>
+    The Final includes ⚡ <b>Extra Time</b> — a written scenario!<br><br>
+    <div style="text-align:left;display:inline-block;font-size:13px;color:rgba(255,255,255,.55);line-height:2;">
+      🏟️ <b style="color:#2dc653">Group Stage</b> — Safety & SOS Briefing<br>
+      ⚡ <b style="color:#f77f00">Quarter Final</b> — SC Process Flow: Unload → Induct → Sort → Stage → Load<br>
+      🏆 <b style="color:#ffd700">The Final</b> — Problem Solve & Continuous Improvement
+    </div>
+  </div>
+  <button class="btn" onclick="beginRound()">⚽ KICK OFF!</button>
+</div></div>
+
+<!-- ===== ROUND INTRO ===== -->
+<div class="screen" id="roundIntroScreen"><div class="card">
+  <div id="roadMapIntro" class="road" style="margin-bottom:20px"></div>
+  <div class="round-intro">
+    <div class="round-emoji" id="riEmoji"></div>
+    <div class="round-name" id="riName"></div>
+    <div class="round-desc" id="riDesc"></div>
+    <div class="round-rules" id="riRules"></div>
+  </div>
+  <button class="btn" onclick="startRound()">⚽ START ROUND</button>
+</div></div>
+
+<!-- ===== QUIZ ===== -->
+<div class="screen" id="quizScreen"><div class="card">
+  <div id="roadMapQuiz" class="road" style="margin-bottom:15px"></div>
+  <div class="goals" id="goalSlots"></div>
+  <div class="timer-wrap">
+    <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="timer-text" id="timerText">15</div>
+  </div>
+  <div class="q-num" id="qNum"></div>
+  <div class="q-text" id="qText"></div>
+  <div class="opts" id="opts"></div>
+</div></div>
+
+<!-- ===== ROUND RESULT ===== -->
+<div class="screen" id="roundResultScreen"><div class="card">
+  <div id="roadMapResult" class="road" style="margin-bottom:15px"></div>
+  <div style="text-align:center">
+    <div style="font-size:50px;margin-bottom:8px" id="rrEmoji"></div>
+    <div style="font-size:22px;font-weight:800;margin-bottom:4px" id="rrTitle"></div>
+    <div style="font-size:15px;color:rgba(255,255,255,.6);margin-bottom:6px" id="rrSub"></div>
+    <div class="goals" id="rrGoals" style="margin:15px 0"></div>
+    <div style="font-size:32px;font-weight:800;color:#ffd700;margin-bottom:8px" id="rrScore"></div>
+  </div>
+  <button class="btn" id="rrBtn" onclick="afterRoundResult()">NEXT</button>
+</div></div>
+
+<!-- ===== SUDDEN DEATH ===== -->
+<div class="screen" id="suddenDeathScreen"><div class="card">
+  <div id="roadMapSD" class="road" style="margin-bottom:15px"></div>
+  <div style="text-align:center;margin-bottom:18px">
+    <div style="font-size:40px">⚡</div>
+    <div style="font-size:20px;font-weight:800;color:#ffd700">EXTRA TIME</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.5)">The golden goal — one final challenge</div>
+  </div>
+  <div class="sd-box">
+    <div style="font-size:15px;font-weight:600;line-height:1.6;margin-bottom:14px" id="sdScenario"></div>
+    <textarea id="sdAnswer" placeholder="Describe your response..."></textarea>
+  </div>
+  <div style="font-size:11px;color:rgba(255,255,255,.35);text-align:center;margin-bottom:5px">Judged on: clarity, completeness, operational thinking. Up to 30 bonus points.</div>
+  <button class="btn gold" onclick="submitSuddenDeath()">⚡ SCORE THE GOLDEN GOAL</button>
+</div></div>
+
+<!-- ===== FINAL RESULTS ===== -->
+<div class="screen" id="resultsScreen"><div class="card">
+  <h1 id="finalTitle"></h1>
+  <div class="sub" id="finalSub"></div>
+  <div class="res-big" id="finalScore"></div>
+  <div class="res-sub" id="finalTime"></div>
+  <div id="roundSummaries"></div>
+  <hr style="border-color:rgba(255,255,255,.08);margin:18px 0">
+  <div class="form-group"><label>Your Alias (Login)</label><input type="text" id="aliasInput" placeholder="e.g. johndoe"></div>
+  <button class="btn gold" onclick="submitFinal()">📤 SUBMIT SCORE</button>
+  <div id="submitMsg"></div>
+</div></div>
+
+</div>
+
+<script>
+/* ── ROUND DEFINITIONS ── */
+const rounds = [
+  {
+    id: 0, name: "Group Stage", icon: "🏟️", color: "#2dc653", timePerQ: 15,
+    desc: "Safety & SOS Briefing — the foundation of every shift!",
+    rules: "5 questions · 15 seconds each · Need 3/5 to advance",
+    questions: [
+      { q: "What is the FIRST thing that happens at the start of every shift?", opts: ["Clock in and go to station","SOS / Start of Shift briefing","Grab a scanner","Start inducting immediately"], ans: 1 },
+      { q: "You spot a liquid spill near a sort lane. What should you do FIRST?", opts: ["Walk around it","Clean it up later","Guard the area and report it immediately","Keep working, someone else will see it"], ans: 2 },
+      { q: "What does the '5S' methodology stand for?", opts: ["Sort, Set, Shine, Standardise, Sustain","Speed, Safety, Sort, Ship, Store","Scan, Sort, Ship, Stage, Seal","Stack, Shift, Sweep, Store, Send"], ans: 0 },
+      { q: "When should you raise an Andon?", opts: ["Only during emergencies","When you spot a process defect, safety concern, or quality issue","Only if your manager tells you","Never — it slows things down"], ans: 1 },
+      { q: "A package falls off the conveyor and is damaged. What's the correct action?", opts: ["Put it back on the belt","Kick it aside and keep going","Remove it from the line and send it to Problem Solve / damage processing","Ignore it — not your area"], ans: 2 }
+    ]
+  },
+  {
+    id: 1, name: "Quarter Final", icon: "⚡", color: "#f77f00", timePerQ: 12,
+    desc: "SC Process Flow — from dock door to delivery van!",
+    rules: "5 questions · 12 seconds each · Need 3/5 to advance",
+    questions: [
+      { q: "What is the correct order of the SC process flow?", opts: ["Sort → Induct → Stage → Unload → Load","Unload → Induct → Sort → Stage → Load","Induct → Unload → Load → Sort → Stage","Load → Stage → Sort → Induct → Unload"], ans: 1 },
+      { q: "What happens at the 'Induct' stage?", opts: ["Packages are loaded onto delivery vans","Packages are scanned onto the conveyor/sorter system","Packages are unloaded from trailers","Packages are weighed and measured"], ans: 1 },
+      { q: "In Sortation, packages are sorted primarily by:", opts: ["Package weight","Customer name","Delivery route / destination / zip code","Product category"], ans: 2 },
+      { q: "What does 'staging' mean in the SC?", opts: ["Performing on a stage","Grouping sorted packages by route in the correct area ready for loading","Scanning packages for the first time","Returning damaged packages"], ans: 1 },
+      { q: "A trailer arrives at the inbound dock. What's the first step?", opts: ["Start unloading immediately","Check the trailer seal, verify the manifest, and ensure safe conditions","Drive the trailer to outbound","Scan every package before opening"], ans: 1 }
+    ]
+  },
+  {
+    id: 2, name: "The Final", icon: "🏆", color: "#ffd700", timePerQ: 10,
+    desc: "Problem Solve & Continuous Improvement — the elite round!",
+    rules: "5 questions · 10 seconds each · Need 3/5 + Extra Time scenario",
+    questions: [
+      { q: "A package scans but the system can't assign it to a sort lane. What is this called?", opts: ["A short ship","A no-read / no-sort reject","A damaged package","An overage"], ans: 1 },
+      { q: "What is a 'missort'?", opts: ["A missing package","A package sorted to the wrong lane or route","A damaged label","A late delivery"], ans: 1 },
+      { q: "An associate notices the same lane keeps getting missorts. What should they do?", opts: ["Ignore it — not their job","Raise an Andon and report the pattern to Problem Solve / PA","Switch to a different lane","Fix it themselves without telling anyone"], ans: 1 },
+      { q: "What is the purpose of a 'Gemba Walk'?", opts: ["Exercise break for managers","Go to the actual work area to observe processes and identify improvements","Inventory audit","Shift change handover"], ans: 1 },
+      { q: "In continuous improvement, what does 'Kaizen' mean?", opts: ["Big one-time change","Change for the better / continuous small improvements","Japanese word for speed","A type of safety audit"], ans: 1 }
+    ]
+  }
+];
+
+const suddenDeathScenarios = [
+  "🚨 SCENARIO: It's Peak season, 30 minutes into shift. The main sorter jams and stops. Packages are piling up at induct, associates are standing idle, and your PA is on break.\n\nDescribe your EXACT response: What do you do first? Who do you notify? How do you keep the team productive while the sorter is down? What do you communicate at the next SOS briefing?",
+  "🚨 SCENARIO: During a Gemba Walk, you notice that Lane 7 has had 3x the missort rate compared to other lanes this week. Associates say the labels on packages for that route are hard to read and two similar zip codes keep getting mixed up.\n\nWhat root cause analysis would you do? What short-term fix would you implement TODAY? What long-term improvement would you propose? How would you measure if your fix worked?",
+  "🚨 SCENARIO: A new associate has been working induct for 2 days but their scan rate is 50% below target and they keep placing packages on the belt in the wrong orientation. They look frustrated and are considering quitting.\n\nHow do you handle this? Describe your approach to coaching them, what you'd check about their process, and how you'd help them improve while keeping them motivated."
+];
+
+/* ── STATE ── */
+let currentRound = 0, currentQ = 0, roundGoals = 0;
+let timeLeft = 0, timerInterval = null, gameStartTime;
+let roundResults = []; // {goals, total, timeSec, passed}
+let sdAnswer = '';
+
+/* ── HELPERS ── */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function flash(text, color) {
+  const o = document.getElementById('overlay'), t = document.getElementById('overlayText');
+  t.textContent = text; t.style.color = color;
+  o.classList.add('active');
+  setTimeout(() => o.classList.remove('active'), 1400);
+}
+
+function buildRoadMap(containerId) {
+  const c = document.getElementById(containerId); if (!c) return;
+  c.innerHTML = rounds.map((r, i) => {
+    let cls = '', lbl = '';
+    if (i < currentRound) { cls = roundResults[i] && roundResults[i].passed ? 'done' : 'fail'; }
+    else if (i === currentRound) { cls = 'active'; lbl = 'active'; }
+    const connCls = i < currentRound && roundResults[i] && roundResults[i].passed ? 'done' : '';
+    const node = `<div class="road-node"><div class="road-circle ${cls}">${r.icon}</div><div class="road-label ${lbl}">${r.name}</div></div>`;
+    const conn = i < rounds.length - 1 ? `<div class="road-connector ${connCls}"></div>` : '';
+    return node + conn;
+  }).join('');
+}
+
+/* ── FLOW ── */
+function beginRound() {
+  gameStartTime = gameStartTime || Date.now();
+  showRoundIntro();
+}
+
+function showRoundIntro() {
+  const r = rounds[currentRound];
+  buildRoadMap('roadMapIntro');
+  document.getElementById('riEmoji').textContent = r.icon;
+  document.getElementById('riName').textContent = r.name;
+  document.getElementById('riDesc').textContent = r.desc;
+  document.getElementById('riRules').textContent = r.rules;
+  show('roundIntroScreen');
+}
+
+function startRound() {
+  currentQ = 0; roundGoals = 0;
+  const r = rounds[currentRound];
+  buildRoadMap('roadMapQuiz');
+  // build goal slots
+  document.getElementById('goalSlots').innerHTML =
+    r.questions.map((_, i) => `<div class="goal-slot" id="gs${i}">?</div>`).join('');
+  showQuestion();
+  show('quizScreen');
+}
+
+function showQuestion() {
+  const r = rounds[currentRound], q = r.questions[currentQ];
+  document.getElementById('qNum').textContent = `${r.name} — Question ${currentQ+1} of ${r.questions.length}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('opts').innerHTML = q.opts.map((o, i) =>
+    `<button class="opt" onclick="answer(${i})">${o}</button>`).join('');
+  startTimer(r.timePerQ);
+}
+
+/* ── TIMER ── */
+function startTimer(secs) {
+  timeLeft = secs;
+  const max = secs;
+  updateTimerUI(max);
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft -= 0.1;
+    updateTimerUI(max);
+    if (timeLeft <= 0) { clearInterval(timerInterval); timeUp(); }
+  }, 100);
+}
+
+function updateTimerUI(max) {
+  const pct = Math.max(0, (timeLeft / max) * 100);
+  const fill = document.getElementById('timerFill');
+  fill.style.width = pct + '%';
+  fill.className = 'timer-fill' + (timeLeft <= 3 ? ' danger' : timeLeft <= 5 ? ' warn' : '');
+  document.getElementById('timerText').textContent = Math.ceil(Math.max(0, timeLeft));
+}
+
+function timeUp() {
+  const btns = document.querySelectorAll('.opt');
+  btns.forEach(b => b.disabled = true);
+  btns[rounds[currentRound].questions[currentQ].ans].classList.add('correct');
+  markSlot(false);
+  flash('⏱️ TIME UP!', '#e63946');
+  setTimeout(nextQ, 1600);
+}
+
+/* ── ANSWER ── */
+function answer(idx) {
+  clearInterval(timerInterval);
+  const q = rounds[currentRound].questions[currentQ];
+  const btns = document.querySelectorAll('.opt');
+  btns.forEach(b => b.disabled = true);
+  const correct = idx === q.ans;
+  btns[q.ans].classList.add('correct');
+  if (!correct) btns[idx].classList.add('wrong');
+  if (correct) { roundGoals++; markSlot(true); flash('⚽ GOAL!', '#2dc653'); }
+  else { markSlot(false); flash('🧤 SAVED!', '#e63946'); }
+  setTimeout(nextQ, 1600);
+}
+
+function markSlot(scored) {
+  const s = document.getElementById('gs' + currentQ);
+  s.textContent = scored ? '⚽' : '🧤';
+  s.classList.add(scored ? 'scored' : 'missed');
+}
+
+function nextQ() {
+  currentQ++;
+  if (currentQ < rounds[currentRound].questions.length) showQuestion();
+  else endRound();
+}
+
+/* ── ROUND END ── */
+function endRound() {
+  const r = rounds[currentRound];
+  const passed = roundGoals >= 3;
+  const elapsed = Math.round((Date.now() - gameStartTime) / 1000);
+  roundResults.push({ name: r.name, icon: r.icon, goals: roundGoals, total: r.questions.length, passed, timeSec: elapsed });
+
+  buildRoadMap('roadMapResult');
+  document.getElementById('rrEmoji').textContent = passed ? '🎉' : '😱';
+  document.getElementById('rrTitle').textContent = passed ? 'YOU WIN!' : 'KNOCKED OUT!';
+  document.getElementById('rrSub').textContent = passed
+    ? `You scored ${roundGoals}/${r.questions.length} — advancing to ${currentRound < 2 ? rounds[currentRound+1].name : 'Extra Time'}!`
+    : `You scored ${roundGoals}/${r.questions.length} — needed 3 to win the match.`;
+  document.getElementById('rrScore').textContent = `${roundGoals} / ${r.questions.length} ⚽`;
+  document.getElementById('rrGoals').innerHTML =
+    r.questions.map((_, i) => {
+      const scored = i < roundGoals; // simplified — shows goals first
+      return `<div class="goal-slot ${scored?'scored':'missed'}">${scored?'⚽':'🧤'}</div>`;
+    }).join('');
+
+  // Rebuild goal display accurately from slot states
+  const slots = document.querySelectorAll('[id^="gs"]');
+  document.getElementById('rrGoals').innerHTML = '';
+  slots.forEach(s => {
+    const clone = s.cloneNode(true);
+    clone.removeAttribute('id');
+    document.getElementById('rrGoals').appendChild(clone);
+  });
+
+  const btn = document.getElementById('rrBtn');
+  if (!passed) { btn.textContent = '📊 SEE FINAL RESULTS'; }
+  else if (currentRound < 2) { btn.textContent = `⚽ NEXT MATCH: ${rounds[currentRound+1].name.toUpperCase()}`; }
+  else { btn.textContent = '⚡ EXTRA TIME'; btn.className = 'btn gold'; }
+
+  show('roundResultScreen');
+}
+
+function afterRoundResult() {
+  const last = roundResults[roundResults.length - 1];
+  if (!last.passed) { showFinalResults(); return; }
+  currentRound++;
+  if (currentRound < rounds.length) { showRoundIntro(); }
+  else { showSuddenDeath(); }
+}
+
+/* ── SUDDEN DEATH ── */
+function showSuddenDeath() {
+  buildRoadMap('roadMapSD');
+  document.getElementById('sdScenario').textContent =
+    suddenDeathScenarios[Math.floor(Math.random() * suddenDeathScenarios.length)];
+  show('suddenDeathScreen');
+}
+
+function submitSuddenDeath() {
+  sdAnswer = document.getElementById('sdAnswer').value.trim();
+  if (!sdAnswer) { alert('Write your response to take the shot!'); return; }
+  showFinalResults();
+}
+
+/* ── FINAL RESULTS ── */
+function showFinalResults() {
+  const totalGoals = roundResults.reduce((s, r) => s + r.goals, 0);
+  const totalPossible = roundResults.reduce((s, r) => s + r.total, 0);
+  const elapsed = Math.round((Date.now() - gameStartTime) / 1000);
+  const allPassed = roundResults.every(r => r.passed);
+  const reachedFinal = roundResults.length === 3 && roundResults[2].passed;
+
+  document.getElementById('finalTitle').textContent =
+    reachedFinal ? '🏆 CHAMPION!' : allPassed ? '🏆 FINALIST!' : '⚽ Full Time!';
+  document.getElementById('finalSub').textContent =
+    reachedFinal ? 'You conquered all 3 matches + Extra Time!'
+    : `Knocked out in ${roundResults[roundResults.length-1].name}`;
+  document.getElementById('finalScore').textContent = totalGoals + ' / ' + totalPossible + ' ⚽';
+  document.getElementById('finalScore').style.color = reachedFinal ? '#ffd700' : '#00b4d8';
+  const m = Math.floor(elapsed/60), s = elapsed%60;
+  document.getElementById('finalTime').textContent = `⏱ Total time: ${m}m ${s}s`;
+
+  let html = '';
+  roundResults.forEach(r => {
+    html += `<div class="round-summary">
+      <div class="rs-icon">${r.icon}</div>
+      <div class="rs-info">
+        <div class="rs-name">${r.name}</div>
+        <div class="rs-detail">${r.passed ? '✅ Passed' : '❌ Eliminated'} · ${r.timeSec}s elapsed</div>
+      </div>
+      <div class="rs-score">${r.goals}/${r.total}</div>
+    </div>`;
+  });
+  if (sdAnswer) {
+    html += `<div class="round-summary">
+      <div class="rs-icon">⚡</div>
+      <div class="rs-info">
+        <div class="rs-name">Extra Time</div>
+        <div class="rs-detail">✅ Submitted (judged manually, up to 30pts)</div>
+      </div>
+      <div class="rs-score">📝</div>
+    </div>`;
+  }
+  document.getElementById('roundSummaries').innerHTML = html;
+  show('resultsScreen');
+}
+
+function submitFinal() {
+  const alias = document.getElementById('aliasInput').value.trim();
+  if (!alias) { alert('Please enter your alias!'); return; }
+  const totalGoals = roundResults.reduce((s, r) => s + r.goals, 0);
+  const totalPossible = roundResults.reduce((s, r) => s + r.total, 0);
+  const elapsed = Math.round((Date.now() - gameStartTime) / 1000);
+  const roundsCleared = roundResults.filter(r => r.passed).length;
+
+  const subject = encodeURIComponent(`⚽ Road to the Final — ${alias}`);
+  const roundLines = roundResults.map(r =>
+    `${r.icon} ${r.name}: ${r.goals}/${r.total} ${r.passed ? '✅ Won' : '❌ Knocked out'} (${r.timeSec}s)`
+  ).join('\n');
+  const body = encodeURIComponent(
+    `⚽ ROAD TO THE FINAL — RESULTS\n` +
+    `================================\n\n` +
+    `Alias: ${alias}\n` +
+    `Total Goals: ${totalGoals}/${totalPossible}\n` +
+    `Rounds Cleared: ${roundsCleared}/3\n` +
+    `Total Time: ${elapsed}s\n\n` +
+    `ROUND BREAKDOWN:\n${roundLines}\n\n` +
+    (sdAnswer ? `⚡ EXTRA TIME ANSWER:\n${sdAnswer}\n` : `⚡ Extra Time: Not reached\n`)
+  );
+
+  window.open(`mailto:mcelemin@amazon.es?subject=${subject}&body=${body}`, '_self');
+
+  const msg = document.getElementById('submitMsg');
+  msg.style.display = 'block';
+  msg.innerHTML = '✅ Email opened! Send it to submit your score.';
+}
+</script>
+</body>
+</html>
+
